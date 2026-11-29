@@ -99,8 +99,8 @@ List: [xiaomi.txt](https://github.com/xiaodoudou/simple-home-tv/blob/main/script
   recorder, the toolbox, the game center service, the gallery, and the preinstalled iQIYI (Gitv) and QQ Music.
 - `system-extras`: the TV manager, health diagnosis, the phone link services and the Xiaomi app store.
 - `screensavers`: Xiaomi's screensavers. Pick another screensaver first, Simple Home's for one.
-- `voice`: the XiaoAI assistant and its wake word, which keeps about two-thirds of a core busy. Skip it
-  (`--skip voice`) if you talk to the remote.
+- `voice`: the XiaoAI assistant and its wake word, which keeps about two-thirds of a core busy, and the MiClaw AI
+  assistant of newer firmware. Skip it (`--skip voice`) if you talk to the remote.
 - `patchwall`: Xiaomi's home (`com.mitv.tvhome`), skipped unless the Xiaomi build is installed.
 
 **Why the Xiaomi build.** This firmware only lets allowlisted package names be the home

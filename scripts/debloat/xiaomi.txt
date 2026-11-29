@@ -52,6 +52,9 @@ com.xiaomi.mitv.hyper.screensaver
 # (seen on a MiTV-MFTR0); without it the remote's voice button does nothing.
 com.xiaomi.voicecontrol
 com.xiaomi.wakeupservice
+# MiClaw, the AI home assistant added by firmware OS4.0.18 (not on OS3): it shows in All apps and asks to accept
+# its terms on first launch.
+com.aios.osbot.tv
 
 [patchwall]
 # Xiaomi's home. Skipped unless the Xiaomi build of Simple Home (com.ts.launcher) is installed: under any other
