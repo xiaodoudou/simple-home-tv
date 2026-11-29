@@ -44,6 +44,7 @@ public class HomeButton extends AccessibilityService {
     // Home pauses the home 30-80 ms after the key, but a second quick press can start PatchWall 500 ms or more after
     // the first (MiTV-MFTR0): every pause this soon after Home is the stock home coming up.
     private static final long HOME_PAUSE_MS = 1500;
+    private static final long HOME_HOLD_MS = 600;     // over an input: a short Home goes to the device, a hold comes home
     private static final long HOME_RETRY_MS = 300;
     // Xiaomi's UI boost (TVQSService) writes this 45-65 ms into every activity switch, Home included.
     private static final String UI_BOOST = "mitv_fast_cur_anim_scale";
@@ -188,7 +189,34 @@ public class HomeButton extends AccessibilityService {
         super.onDestroy();
     }
 
+    /** Filtering keys stops a held volume key repeating on Xiaomi, so from Android 12 only while an input is open. */
+    static void filterKeys(boolean on) {
+        HomeButton s = running;
+        if (s == null || Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) return;
+        AccessibilityServiceInfo info = s.getServiceInfo();
+        if (info == null) return;
+        if (on) info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        else info.flags &= ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        s.setServiceInfo(info);
+    }
+
+    private boolean homeHeld;
+    private final Runnable homeHold = () -> {
+        homeHeld = true;
+        openHome();
+    };
+
     @Override protected boolean onKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_HOME && InputActivity.inFront()) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                homeHeld = false;
+                main.postDelayed(homeHold, HOME_HOLD_MS);
+            } else if (e.getAction() == KeyEvent.ACTION_UP) {
+                main.removeCallbacks(homeHold);
+                if (!homeHeld) InputActivity.pressHome();
+            }
+            return true;
+        }
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME || !active) return false;
         if (e.getAction() == KeyEvent.ACTION_UP) openHome();
         return true;
