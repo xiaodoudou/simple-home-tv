@@ -1,5 +1,6 @@
 # Disables (or with -Undo, enables again) the apps listed in scripts\debloat\<brand>.txt on the TV adb is
-# connected to. Usage: scripts\debloat.ps1 <brand> [-Undo] [-Skip group,group] [-Serial host:port]
+# connected to. On Xiaomi it first sets up Simple Home (group "setup"). Usage:
+# scripts\debloat.ps1 <brand> [-Undo] [-Skip group,group] [-Serial host:port]
 param(
     [Parameter(Mandatory = $true)][string]$Brand,
     [switch]$Undo,
@@ -15,6 +16,34 @@ if (-not (Test-Path $list)) {
 $skipped = $Skip -split ","
 $adb = @()
 if ($Serial) { $adb = @("-s", $Serial) }
+function Step($what) {
+    $out = & adb @adb shell @args 2>&1 | Select-Object -Last 1
+    if (-not $out) { $out = "done" }
+    "{0,-20} {1,-45} {2}" -f "setup", $what, $out
+}
+# The Xiaomi build of Simple Home is only the home with these: see docs/debloat.md.
+if ($Brand -eq "xiaomi" -and -not $Undo -and $skipped -notcontains "setup") {
+    $p = "com.ts.launcher"; $c = "com.ts.launcher/com.simplehometv"
+    & adb @adb shell pm path $p *> $null
+    if ($LASTEXITCODE -eq 0) {
+        Step "secure settings permission" pm grant $p android.permission.WRITE_SECURE_SETTINGS
+        Step "usage access" appops set $p GET_USAGE_STATS allow
+        Step "notification listener" cmd notification allow_listener "$c.RevivalListener"
+        Step "home button service" settings put secure enabled_accessibility_services "$c.HomeButton"
+        Step "accessibility on" settings put secure accessibility_enabled 1
+        Step "screensaver" settings put secure screensaver_components "$c.Screensaver"
+    } else {
+        "{0,-20} {1,-45} {2}" -f "setup", $p, "skipped: install simple-home-tv-xiaomi first"
+    }
+    $ime = "org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.ime.LeanbackImeService"
+    & adb @adb shell pm path org.liskovsoft.androidtv.rukeyboard *> $null
+    if ($LASTEXITCODE -eq 0) {
+        Step "LeanKey keyboard on" ime enable $ime
+        Step "LeanKey keyboard default" ime set $ime
+    } else {
+        "{0,-20} {1,-45} {2}" -f "setup", "LeanKey keyboard", "skipped: not installed"
+    }
+}
 $group = ""
 foreach ($raw in Get-Content $list) {
     $line = $raw.Trim()

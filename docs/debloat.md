@@ -82,19 +82,14 @@ In order:
 
 ```sh
 adb install simple-home-tv-xiaomi-<version>.apk
-adb shell pm grant com.ts.launcher android.permission.WRITE_SECURE_SETTINGS
-adb shell cmd notification allow_listener com.ts.launcher/com.simplehometv.RevivalListener
-adb shell settings put secure enabled_accessibility_services com.ts.launcher/com.simplehometv.HomeButton
-adb shell settings put secure accessibility_enabled 1
-adb shell settings put secure screensaver_components com.ts.launcher/com.simplehometv.Screensaver
 adb install LeanKeyboard_v<version>_playstore_r.apk
-adb shell ime enable org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.ime.LeanbackImeService
-adb shell ime set org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.ime.LeanbackImeService
 scripts/debloat.sh xiaomi
 # wait 30 s before any reboot
 ```
 
-The debloat turns PatchWall off last, and only once `com.ts.launcher` is installed. It turns the Sogou keyboard off
+On Xiaomi the script first sets Simple Home up (the `setup` group): it grants the secure settings permission and
+usage access, turns on the notification listener, the Home button service and the screensaver, and makes LeanKey the
+keyboard when it is installed. It turns PatchWall off last, and only once `com.ts.launcher` is installed. It turns the Sogou keyboard off
 only once another keyboard is the default: [LeanKey Keyboard](https://github.com/yuliskov/LeanKeyKeyboard/releases)
 is made for remotes and asks nothing.
 
@@ -107,6 +102,7 @@ List: [xiaomi.txt](https://github.com/xiaodoudou/simple-home-tv/blob/main/script
 - `screensavers`: Xiaomi's screensavers. Pick another screensaver first, Simple Home's for one.
 - `voice`: the XiaoAI assistant and its wake word, which keeps about two-thirds of a core busy, and the MiClaw AI
   assistant of newer firmware. Skip it (`--skip voice`) if you talk to the remote.
+- `setup`: Simple Home's permissions and services and the LeanKey keyboard, as above. Not undone by `--undo`.
 - `keyboard`: the Sogou keyboard, which asks to accept its terms on every use. Skipped while it is the default.
 - `patchwall`: Xiaomi's home (`com.mitv.tvhome`), skipped unless the Xiaomi build is installed.
 
