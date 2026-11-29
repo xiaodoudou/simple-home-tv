@@ -63,9 +63,10 @@ List: [sony.txt](https://github.com/xiaodoudou/simple-home-tv/blob/main/scripts/
   notification center and Living Decor.
 - `hotel-demo-telemetry`: hotel and commercial setups, the shop floor demo, bug reports and logging.
 - `camera`, `dlna`, `usb-recording`, `voice`: features I don't use. Skip the ones you do.
+- `keyboard`: Sony's keyboard, skipped while it is the default. Install and set
+  [LeanKey Keyboard](https://github.com/yuliskov/LeanKeyKeyboard/releases) first, as in the Xiaomi steps below.
 
-Keep `com.sony.dtv.ime.chww` (the only keyboard), `com.sony.dtv.tvx` (Live TV and the inputs) and the
-`com.sony.dtv.braviasync` apps (HDMI-CEC, so the TV and the receiver turn on together).
+Keep `com.sony.dtv.tvx` (Live TV and the inputs) and the `com.sony.dtv.braviasync` apps (HDMI-CEC, so the TV and the receiver turn on together).
 
 ## Xiaomi Mi TV (China firmware)
 

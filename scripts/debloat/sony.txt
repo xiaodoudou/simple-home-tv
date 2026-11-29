@@ -1,6 +1,5 @@
 # Sony Bravia, China firmware. Tried on a KD-43X85J (BRAVIA_VH2_M_CN, Android 12, no Google Play services).
-# Keep com.sony.dtv.ime.chww (the only keyboard), com.sony.dtv.tvx (Live TV and the inputs) and the
-# com.sony.dtv.braviasync apps (HDMI-CEC).
+# Keep com.sony.dtv.tvx (Live TV and the inputs) and the com.sony.dtv.braviasync apps (HDMI-CEC).
 
 [china]
 # The Dangbei home and store, Tencent video, NewTV, JD, the Lebo casting app and the partner key service.
@@ -79,3 +78,8 @@ com.sony.dtv.reminderservice
 com.google.android.katniss
 com.sony.dtv.voicesearch
 com.google.android.tvrecommendations
+
+[keyboard]
+# Sony's keyboard, the only one the TV ships with. Skipped while it is still the default keyboard: set another one
+# first (LeanKey Keyboard, as in docs/debloat.md), or nothing can type.
+com.sony.dtv.ime.chww

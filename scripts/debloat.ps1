@@ -28,9 +28,9 @@ foreach ($raw in Get-Content $list) {
             continue
         }
     }
-    if ($line -eq "com.sohu.inputmethod.sogou.tv" -and -not $Undo) {
+    if ($group -eq "keyboard" -and -not $Undo) {
         $ime = & adb @adb shell settings get secure default_input_method
-        if ("$ime".StartsWith("com.sohu")) {
+        if ("$ime".StartsWith("$line/")) {
             "{0,-20} {1,-45} {2}" -f $group, $line, "skipped: set another keyboard first"
             continue
         }
