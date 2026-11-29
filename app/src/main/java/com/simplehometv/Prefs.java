@@ -59,7 +59,7 @@ final class Prefs {
     void setSpotlight(boolean on) { p.edit().putBoolean("spotlight", on).apply(); }
 
     /** Show a live picture when an input tile is focused. */
-    boolean preview() { return p.getBoolean("preview", true); }
+    boolean preview() { return p.getBoolean("preview", false); }
     void setPreview(boolean on) { p.edit().putBoolean("preview", on).apply(); }
 
     Set<String> aerialIds() {
