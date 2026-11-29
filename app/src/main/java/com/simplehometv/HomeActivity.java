@@ -2,6 +2,7 @@ package com.simplehometv;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -65,6 +66,7 @@ public class HomeActivity extends Activity {
     private static final int VPAD = 10;         // room above and below a row for a focused tile's zoom
     private static final int HEADER = 48;       // drawer title height above the lifted bar
     private static final float ZOOM = 1f;    // focus is the ring alone, tiles keep their size
+    private static final long BOOT_WINDOW_MS = 5 * 60_000;   // started this soon after boot, look again later
     private static final long LIFT_MS = 560;    // the dock's trip between the home and the All apps bar
     private static final int CAPTION = 0x80F5F5F7;
 
@@ -143,6 +145,15 @@ public class HomeActivity extends Activity {
     private final Map<String, List<Content.Source>> sourcesByPkg = new HashMap<>();
     private int spotToken;
 
+    // Started as home early in boot, the first read misses apps the system has not made available yet.
+    private final android.content.BroadcastReceiver appsChanged = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            main.removeCallbacks(refreshApps);
+            main.postDelayed(refreshApps, 500);     // they come in bursts at boot
+        }
+    };
+    private final Runnable refreshApps = this::refreshApps;
+
     private final Runnable tick = this::updateClock;
     private final Runnable holdTimer = () -> {
         if (okKey.onTimer()) onHold();
@@ -201,6 +212,57 @@ public class HomeActivity extends Activity {
         renderDock();
         focusDock(0);
         updateClock();
+        listenForApps();
+    }
+
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")    // the flags exist from Android 13 only
+    private void listenForApps() {
+        IntentFilter p = new IntentFilter();
+        p.addAction(Intent.ACTION_PACKAGE_ADDED);
+        p.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        p.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        p.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        p.addDataScheme("package");
+        IntentFilter s = new IntentFilter();
+        s.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
+        s.addAction(Intent.ACTION_USER_UNLOCKED);
+        s.addAction(Intent.ACTION_BOOT_COMPLETED);
+        for (IntentFilter f : new IntentFilter[]{p, s}) {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(appsChanged, f, RECEIVER_EXPORTED);
+            else registerReceiver(appsChanged, f);
+        }
+        // Some TVs send none of these for apps that are slow to come up after boot.
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
+            main.postDelayed(refreshApps, 15_000);
+            main.postDelayed(refreshApps, 60_000);
+        }
+    }
+
+    /** Re-reads the apps and redraws, without moving the user if they are busy in a menu or the grid. */
+    private void refreshApps() {
+        // A lookup made before the app was available cached no art, and nothing would ask again.
+        boolean artMissing = false;
+        for (String pkg : new ArrayList<>(icons.keySet())) {
+            if (icons.get(pkg) != null) continue;
+            icons.remove(pkg);
+            banners.remove(pkg);
+            brands.remove(pkg);
+            artMissing = true;
+        }
+        if (!resumed || mode != Mode.HOME) return;     // onResume reads them again
+        String keep = currentTileId();
+        boolean onGear = zone == Zone.GEAR;
+        List<String> before = new ArrayList<>();
+        for (Tile t : catalog) before.add(t.id);
+        load();
+        List<String> after = new ArrayList<>();
+        for (Tile t : catalog) after.add(t.id);
+        if (after.equals(before) && !artMissing) return;
+        Log.i(TAG, "apps changed: " + before.size() + " -> " + after.size());
+        prefetchArt();
+        renderDock();
+        focusDock(Math.max(0, indexOf(dockTiles, keep)));
+        if (onGear) focusGear();
     }
 
     @Override protected void onResume() {
@@ -275,6 +337,8 @@ public class HomeActivity extends Activity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        unregisterReceiver(appsChanged);
+        main.removeCallbacks(refreshApps);
         io.shutdownNow();
     }
 
