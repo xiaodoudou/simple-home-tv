@@ -25,6 +25,11 @@ grep -Ev '^[[:space:]]*(#|$)' "$list" | tr -d '\r' | while read -r line; do
         printf '%-20s %-45s %s\n' "$group" "$line" "skipped: install simple-home-tv-xiaomi first"
         continue
     fi
+    if [ "$line" = com.sohu.inputmethod.sogou.tv ] && [ $undo = 0 ] && adb $serial shell settings get secure default_input_method </dev/null | grep -q "^com.sohu"; then
+        printf '%-20s %-45s %s
+' "$group" "$line" "skipped: set another keyboard first"
+        continue
+    fi
     if [ $undo = 1 ]; then
         out=$(adb $serial shell pm enable "$line" </dev/null 2>&1 | tail -1)
     else

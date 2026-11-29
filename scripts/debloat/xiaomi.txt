@@ -2,7 +2,7 @@
 # PatchWall (com.mitv.tvhome) is not in this list: turn it off only once the Xiaomi build of Simple Home
 # (com.ts.launcher) is installed, as in docs/debloat.md, or Home lands on a black fallback screen.
 # Keep the settings (com.xiaomi.mitv.settings, com.xiaomi.tvqs),
-# the input player (com.xiaomi.mitv.tvplayer), mitv.service and com.mediatek.*, the Sogou keyboard, the updater
+# the input player (com.xiaomi.mitv.tvplayer), mitv.service and com.mediatek.*, the updater
 # (com.xiaomi.mitv.upgrade), the Xiaomi account, casting (com.xiaomi.miplay, com.xiaomi.mitv.smartshare) and the
 # USB player (com.xiaomi.mitv.mediaexplorer).
 
@@ -55,6 +55,11 @@ com.xiaomi.wakeupservice
 # MiClaw, the AI home assistant added by firmware OS4.0.18 (not on OS3): it shows in All apps and asks to accept
 # its terms on first launch.
 com.aios.osbot.tv
+
+[keyboard]
+# The Sogou keyboard, which asks to accept its terms each time it opens. Skipped while it is still the default
+# keyboard: set another one first (LeanKey Keyboard, as in docs/debloat.md), or nothing can type.
+com.sohu.inputmethod.sogou.tv
 
 [patchwall]
 # Xiaomi's home. Skipped unless the Xiaomi build of Simple Home (com.ts.launcher) is installed: under any other
