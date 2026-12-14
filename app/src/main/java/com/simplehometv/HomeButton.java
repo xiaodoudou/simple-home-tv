@@ -53,6 +53,12 @@ public class HomeButton extends AccessibilityService {
     private static final long STOCK_SLACK_MS = 150;
     // Xiaomi switches ADB off on its own around boot and standby; later, with the screen on, it was the user.
     private static final long ADB_FIRMWARE_WINDOW_MS = 3 * 60_000;
+    // mitv.service and com.mediatek.tv.service reset these (transition 0 freezes Plex's spinner).
+    private static final String[] ANIM_SCALES = {Settings.Global.WINDOW_ANIMATION_SCALE,
+            Settings.Global.TRANSITION_ANIMATION_SCALE, Settings.Global.ANIMATOR_DURATION_SCALE};
+    private static final long ANIM_SETTLE_MS = 1000;
+    private static final long ANIM_LIMIT_WINDOW_MS = 10 * 60_000;
+    private static final int ANIM_LIMIT = 10;       // more fixes than this in the window: the firmware is fighting back
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -83,7 +89,14 @@ public class HomeButton extends AccessibilityService {
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
                 screenOnAt = SystemClock.elapsedRealtime();
                 adbChanged();
+                animScalesChanged();
             }
+        }
+    };
+
+    private final ContentObserver animObserver = new ContentObserver(main) {
+        @Override public void onChange(boolean self) {
+            animScalesChanged();
         }
     };
 
@@ -132,7 +145,9 @@ public class HomeButton extends AccessibilityService {
         if (Settings.Global.getString(getContentResolver(), UI_BOOST) != null) {
             getContentResolver().registerContentObserver(Settings.Global.getUriFor(UI_BOOST), false, uiBoostObserver);
         }
+        for (String s : ANIM_SCALES) getContentResolver().registerContentObserver(Settings.Global.getUriFor(s), false, animObserver);
         adbChanged();
+        animScalesChanged();
         // Bound after boot or an update, the stock home may already be up with no event left to catch.
         android.view.accessibility.AccessibilityNodeInfo front = getRootInActiveWindow();
         if (front != null && active && String.valueOf(front.getPackageName()).equals(stockHome)) openHome();
@@ -186,6 +201,7 @@ public class HomeButton extends AccessibilityService {
         }
         getContentResolver().unregisterContentObserver(adbObserver);
         getContentResolver().unregisterContentObserver(uiBoostObserver);
+        getContentResolver().unregisterContentObserver(animObserver);
         super.onDestroy();
     }
 
@@ -317,6 +333,41 @@ public class HomeButton extends AccessibilityService {
             Log.w(TAG, "could not turn ADB back on: " + e);
         }
     }
+
+    // ---- animation scales ----
+
+    private long animFixFrom;
+    private int animFixes;
+
+    private void animScalesChanged() {
+        main.removeCallbacks(animFix);
+        main.postDelayed(animFix, ANIM_SETTLE_MS);      // the firmware writes them one after the other
+    }
+
+    /** Puts every animation scale back to 1.0 after the firmware lowered it. */
+    private final Runnable animFix = () -> {
+        if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - animFixFrom > ANIM_LIMIT_WINDOW_MS) {
+            animFixFrom = now;
+            animFixes = 0;
+        }
+        for (String s : ANIM_SCALES) {
+            float v = Settings.Global.getFloat(getContentResolver(), s, 1f);
+            if (v == 1f) continue;
+            if (animFixes >= ANIM_LIMIT) {
+                Log.w(TAG, s + " is " + v + " and keeps being reset; leaving it until " + ANIM_LIMIT_WINDOW_MS / 60_000 + " min pass");
+                return;
+            }
+            try {
+                Settings.Global.putFloat(getContentResolver(), s, 1f);
+                animFixes++;
+                Log.i(TAG, s + " was " + v + "; set it back to 1.0");
+            } catch (Exception e) {
+                Log.w(TAG, "could not reset " + s + ": " + e);
+            }
+        }
+    };
 
     // ---- told by the home ----
 
