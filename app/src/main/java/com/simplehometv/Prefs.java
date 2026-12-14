@@ -62,6 +62,10 @@ final class Prefs {
     boolean preview() { return p.getBoolean("preview", false); }
     void setPreview(boolean on) { p.edit().putBoolean("preview", on).apply(); }
 
+    /** Turn the HDMI device on over CEC when its input opens. */
+    boolean wakeInput() { return p.getBoolean("wake_input", true); }
+    void setWakeInput(boolean on) { p.edit().putBoolean("wake_input", on).apply(); }
+
     Set<String> aerialIds() {
         return p.contains("aerial_ids") ? set("aerial_ids") : new HashSet<>(Aerials.DEFAULT);
     }

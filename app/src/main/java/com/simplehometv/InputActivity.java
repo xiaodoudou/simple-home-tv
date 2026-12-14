@@ -12,11 +12,15 @@ import android.widget.FrameLayout;
 public class InputActivity extends Activity {
 
     private static final String EXTRA_INPUT = "input";
+    private static final String EXTRA_WAKE = "wake";
+    private static final long WAKE_RETRY_MS = 5000;
 
     private static InputActivity front;
 
     private TvView tv;
     private String inputId;
+    private boolean video;
+    private int wakes;
 
     static boolean inFront() {
         return front != null;
@@ -31,9 +35,20 @@ public class InputActivity extends Activity {
         a.tv.dispatchKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_HOME, 0));
     }
 
-    static Intent intent(Context c, String inputId) {
-        return new Intent(c, InputActivity.class).putExtra(EXTRA_INPUT, inputId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    static Intent intent(Context c, String inputId, boolean wake) {
+        return new Intent(c, InputActivity.class).putExtra(EXTRA_INPUT, inputId).putExtra(EXTRA_WAKE, wake)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
+
+    /** No picture yet: select the device again, which sends it Power On over CEC when it reports standby. */
+    private final Runnable rewake = new Runnable() {
+        @Override public void run() {
+            if (video || wakes-- <= 0) return;
+            android.util.Log.i("SimpleHome", "input: no picture, selecting the device again");
+            tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId));
+            tv.postDelayed(this, WAKE_RETRY_MS);
+        }
+    };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -46,6 +61,15 @@ public class InputActivity extends Activity {
         setContentView(root);
         tv.setFocusable(true);
         tv.requestFocus();
+        tv.setCallback(new TvView.TvInputCallback() {
+            @Override public void onVideoAvailable(String id) {
+                video = true;
+            }
+
+            @Override public void onVideoUnavailable(String id, int reason) {
+                video = false;
+            }
+        });
     }
 
     /** The remote's keys go to the input, which passes them to the HDMI device over CEC. */
@@ -60,13 +84,19 @@ public class InputActivity extends Activity {
             finish();
             return;
         }
+        video = false;
         tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId));
+        if (getIntent().getBooleanExtra(EXTRA_WAKE, false)) {
+            wakes = 2;
+            tv.postDelayed(rewake, WAKE_RETRY_MS);
+        }
         front = this;
         HomeButton.filterKeys(true);
     }
 
     @Override protected void onPause() {
         super.onPause();
+        tv.removeCallbacks(rewake);
         if (front == this) front = null;
         HomeButton.filterKeys(false);
     }

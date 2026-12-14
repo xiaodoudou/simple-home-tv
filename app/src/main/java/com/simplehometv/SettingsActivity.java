@@ -283,6 +283,10 @@ public class SettingsActivity extends Activity {
         }
         rows.add(new Row("Live preview", "Shows the input's picture when its tile is focused",
                 onOff(prefs.preview()), () -> prefs.setPreview(!prefs.preview())));
+        if (Catalog.cecOn(this)) {
+            rows.add(new Row("Wake the device", "Turns the HDMI device on over CEC when its input opens",
+                    onOff(prefs.wakeInput()), () -> prefs.setWakeInput(!prefs.wakeInput())));
+        }
         Pins pins = new Pins(prefs.pins());
         java.util.Set<String> hidden = prefs.hiddenTiles();
         for (Tile t : inputs) {

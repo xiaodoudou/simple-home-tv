@@ -2052,7 +2052,14 @@ public class HomeActivity extends Activity {
         if (startSafe(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(TvContract.Channels.CONTENT_URI, "vnd.android.cursor.dir/channel")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return;
-        startSafe(InputActivity.intent(this, t.deviceId));
+        boolean wake = prefs.wakeInput() && Catalog.cecOn(this);
+        String tune = wake ? t.deviceId : t.inputId;     // tuning the device selects it over CEC, which wakes it
+        if (wake) {
+            // The tile's device can be missing or stale: a device asleep at boot is not listed until it answers.
+            String d = Catalog.cecDevice(this, t.inputId);
+            if (d != null) tune = d;
+        }
+        startSafe(InputActivity.intent(this, tune, wake && !tune.equals(t.inputId)));
     }
 
     // ---- tiles ----

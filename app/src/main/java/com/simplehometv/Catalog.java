@@ -131,6 +131,21 @@ final class Catalog {
         return c.getPackageManager().resolveActivity(view, 0) != null;
     }
 
+    static boolean cecOn(Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), "hdmi_control_enabled", 1) == 1;
+    }
+
+    /** The CEC device on an HDMI port as the TV lists it now, or null. */
+    static String cecDevice(Context c, String portId) {
+        TvInputManager tim = (TvInputManager) c.getSystemService(Context.TV_INPUT_SERVICE);
+        if (tim == null) return null;
+        try {
+            for (TvInputInfo i : tim.getTvInputList()) if (portId.equals(i.getParentId())) return i.getId();
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     static int state(TvInputManager tim, String inputId) {
         try {
             return tim.getInputState(inputId);
