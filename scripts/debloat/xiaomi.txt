@@ -7,9 +7,12 @@
 # USB player (com.xiaomi.mitv.mediaexplorer).
 
 [keep]
-# Turned off by an earlier version of this list and turned back on by every run: Settings opens the TV manager's
-# device info and chip firmware update screens.
+# Turned off by an earlier version of this list and turned back on by every run. Settings opens the TV manager's
+# device info and chip firmware update screens; screen sharing from a phone runs in hyper_connect
+# (miplay.service.SmartShareService) and MiPlay uses mi_connect_service.
 com.xiaomi.mitv.tvmanager
+com.xiaomi.hyper_connect.tv
+com.xiaomi.mi_connect_service
 
 [ads]
 # Video Daily, analytics, MiSight, the push service and cloud control (remote config).
@@ -40,10 +43,8 @@ com.gitvdemo.video
 com.tencent.qqmusictv
 
 [system-extras]
-# Health diagnosis, the phone link services and the Xiaomi app store.
+# Health diagnosis and the Xiaomi app store.
 com.xiaomi.mitv.healthdiagnosis
-com.xiaomi.hyper_connect.tv
-com.xiaomi.mi_connect_service
 com.xiaomi.mitv.appstore
 
 [screensavers]
