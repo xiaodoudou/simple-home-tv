@@ -68,6 +68,10 @@ public class HomeActivity extends Activity {
     private static final float ZOOM = 1f;    // focus is the ring alone, tiles keep their size
     private static final long BOOT_WINDOW_MS = 5 * 60_000;   // started this soon after boot, look again later
     private static final long LIFT_MS = 560;    // the dock's trip between the home and the All apps bar
+    private static final long DOUBLE_HOME_MS = 500;
+    private static final String XIAOMI_PICTURE_POPUP = "com.xiaomi.mitv.settings.DISPLAY_SETTINGS_POPUP";
+    private static final android.content.ComponentName XIAOMI_SETTINGS_RECEIVER = new android.content.ComponentName(
+            "com.xiaomi.mitv.settings", "com.xiaomi.mitv.settings.SettingsBroadcastReceiver");
     private static final int CAPTION = 0x80F5F5F7;
 
     private float dp;
@@ -342,13 +346,44 @@ public class HomeActivity extends Activity {
         io.shutdownNow();
     }
 
-    /** Home pressed while already home: back to the dock's first tile. */
+    private long homeIntentAt = Long.MIN_VALUE / 2;
+
+    private final Runnable homeOnce = this::backToStart;
+
+    /**
+     * Home pressed while already home: back to the dock's first tile, once no second press follows. Pressed twice: the
+     * picture settings only.
+     */
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        long now = SystemClock.uptimeMillis();
+        main.removeCallbacks(homeOnce);
+        if (now - homeIntentAt < DOUBLE_HOME_MS) {
+            homeIntentAt = Long.MIN_VALUE / 2;
+            openPictureSettings();
+            return;
+        }
+        homeIntentAt = now;
+        // From another app onResume sets the home up; waiting would move the focus after it.
+        if (hasWindowFocus()) main.postDelayed(homeOnce, DOUBLE_HOME_MS);
+        else backToStart();
+    }
+
+    private void backToStart() {
         if (mode == Mode.MOVE) endMove();
         if (mode == Mode.MENU) closeMenu();
         if (mode == Mode.DRAWER) closeDrawer();
         else focusDock(0);
+    }
+
+    /** Xiaomi's picture side panel, which PatchWall opens on a double Home; elsewhere the display settings. */
+    private void openPictureSettings() {
+        Intent popup = new Intent(XIAOMI_PICTURE_POPUP).setComponent(XIAOMI_SETTINGS_RECEIVER);
+        if (!getPackageManager().queryBroadcastReceivers(popup, 0).isEmpty()) {
+            sendBroadcast(popup);
+            return;
+        }
+        startSafe(new Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     // ---- data ----
