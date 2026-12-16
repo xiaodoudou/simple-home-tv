@@ -6,6 +6,11 @@
 # (com.xiaomi.mitv.upgrade), the Xiaomi account, casting (com.xiaomi.miplay, com.xiaomi.mitv.smartshare) and the
 # USB player (com.xiaomi.mitv.mediaexplorer).
 
+[keep]
+# Turned off by an earlier version of this list and turned back on by every run: Settings opens the TV manager's
+# device info and chip firmware update screens.
+com.xiaomi.mitv.tvmanager
+
 [ads]
 # Video Daily, analytics, MiSight, the push service and cloud control (remote config).
 com.duokan.videodaily
@@ -35,8 +40,7 @@ com.gitvdemo.video
 com.tencent.qqmusictv
 
 [system-extras]
-# TV manager (cleaner), health diagnosis, the phone link services and the Xiaomi app store.
-com.xiaomi.mitv.tvmanager
+# Health diagnosis, the phone link services and the Xiaomi app store.
 com.xiaomi.mitv.healthdiagnosis
 com.xiaomi.hyper_connect.tv
 com.xiaomi.mi_connect_service

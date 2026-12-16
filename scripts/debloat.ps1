@@ -1,5 +1,6 @@
 # Disables (or with -Undo, enables again) the apps listed in scripts\debloat\<brand>.txt on the TV adb is
-# connected to. On Xiaomi it first sets up Simple Home (group "setup"). Usage:
+# connected to. Apps in the group "keep" are always enabled. On Xiaomi it first sets up Simple Home (group "setup").
+# Usage:
 # scripts\debloat.ps1 <brand> [-Undo] [-Skip group,group] [-Serial host:port]
 param(
     [Parameter(Mandatory = $true)][string]$Brand,
@@ -64,8 +65,8 @@ foreach ($raw in Get-Content $list) {
             continue
         }
     }
-    if ($Undo) {
-        $out = & adb @adb shell pm enable $line 2>&1 | Select-Object -Last 1
+    if ($Undo -or $group -eq "keep") {
+        $out = & adb @adb shell pm enable --user 0 $line 2>&1 | Select-Object -Last 1
     } else {
         $out = & adb @adb shell pm disable-user --user 0 $line 2>&1 | Select-Object -Last 1
     }

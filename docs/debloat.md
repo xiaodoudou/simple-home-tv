@@ -95,10 +95,12 @@ is made for remotes and asks nothing.
 
 List: [xiaomi.txt](https://github.com/xiaodoudou/simple-home-tv/blob/main/scripts/debloat/xiaomi.txt).
 
+- `keep`: apps an earlier version of the list turned off that are needed after all (the TV manager, whose device
+  info and chip firmware update screens Settings opens). Every run turns them back on.
 - `ads`: Video Daily, analytics, MiSight, the push service and cloud control.
 - `apps`: the shop, calendar, health, karaoke, weather, translation, web content, Mi Home, quick apps, the screen
   recorder, the toolbox, the game center service, the gallery, and the preinstalled iQIYI (Gitv) and QQ Music.
-- `system-extras`: the TV manager, health diagnosis, the phone link services and the Xiaomi app store.
+- `system-extras`: health diagnosis, the phone link services and the Xiaomi app store.
 - `screensavers`: Xiaomi's screensavers. Pick another screensaver first, Simple Home's for one.
 - `voice`: the XiaoAI assistant and its wake word, which keeps about two-thirds of a core busy, and the MiClaw AI
   assistant of newer firmware. Skip it (`--skip voice`) if you talk to the remote.

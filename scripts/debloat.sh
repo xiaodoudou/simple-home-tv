@@ -1,6 +1,7 @@
 #!/bin/sh
 # Disables (or with --undo, enables again) the apps listed in scripts/debloat/<brand>.txt on the TV adb is
-# connected to. On Xiaomi it first sets up Simple Home (group "setup"). Usage:
+# connected to. Apps in the group "keep" are always enabled. On Xiaomi it first sets up Simple Home (group "setup").
+# Usage:
 # scripts/debloat.sh <brand> [--undo] [--skip group,group] [--serial host:port]
 set -e
 brand="$1"
@@ -57,8 +58,8 @@ grep -Ev '^[[:space:]]*(#|$)' "$list" | tr -d '\r' | while read -r line; do
         printf '%-20s %-45s %s\n' "$group" "$line" "skipped: set another keyboard first"
         continue
     fi
-    if [ $undo = 1 ]; then
-        out=$(adb $serial shell pm enable "$line" </dev/null 2>&1 | tail -1)
+    if [ $undo = 1 ] || [ "$group" = keep ]; then
+        out=$(adb $serial shell pm enable --user 0 "$line" </dev/null 2>&1 | tail -1)
     else
         out=$(adb $serial shell pm disable-user --user 0 "$line" </dev/null 2>&1 | tail -1)
     fi
