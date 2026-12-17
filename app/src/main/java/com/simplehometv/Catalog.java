@@ -122,8 +122,8 @@ final class Catalog {
     }
 
     /**
-     * Whether the TV has an app that opens inputs. Without one (Xiaomi), opening an input tunes the CEC device rather
-     * than its port, which wakes it; the preview keeps to the port, since a woken device takes the TV over CEC.
+     * Whether the TV has an app that opens inputs. Without one (Xiaomi), inputs play in InputActivity on their port:
+     * the CEC device's own input there carries the picture but no sound.
      */
     static boolean tvAppTakesPassthrough(Context c) {
         Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(

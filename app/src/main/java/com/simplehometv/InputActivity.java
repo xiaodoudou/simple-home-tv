@@ -13,13 +13,14 @@ public class InputActivity extends Activity {
 
     private static final String EXTRA_INPUT = "input";
     private static final String EXTRA_WAKE = "wake";
-    private static final long WAKE_RETRY_MS = 5000;
+    private static final long WAKE_RETRY_MS = 3000;
 
     private static InputActivity front;
 
     private TvView tv;
     private String inputId;
     private boolean video;
+    private boolean onDevice;
     private int wakes;
 
     static boolean inFront() {
@@ -40,15 +41,27 @@ public class InputActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
-    /** No picture yet: select the device again, which sends it Power On over CEC when it reports standby. */
+    /**
+     * No picture on the port: tune its CEC device, which sends it Power On. The picture then goes back to the port,
+     * since on Xiaomi the device's own input carries no sound.
+     */
     private final Runnable rewake = new Runnable() {
         @Override public void run() {
             if (video || wakes-- <= 0) return;
-            android.util.Log.i("SimpleHome", "input: no picture, selecting the device again");
-            tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId));
+            String device = Catalog.cecDevice(InputActivity.this, inputId);
+            if (device != null) {
+                android.util.Log.i("SimpleHome", "input: no picture, waking " + device);
+                onDevice = true;
+                tv.tune(device, TvContract.buildChannelUriForPassthroughInput(device));
+            }
             tv.postDelayed(this, WAKE_RETRY_MS);
         }
     };
+
+    private void tunePort() {
+        onDevice = false;
+        tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId));
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -63,6 +76,10 @@ public class InputActivity extends Activity {
         tv.requestFocus();
         tv.setCallback(new TvView.TvInputCallback() {
             @Override public void onVideoAvailable(String id) {
+                if (onDevice) {
+                    tunePort();
+                    return;
+                }
                 video = true;
             }
 
@@ -85,7 +102,7 @@ public class InputActivity extends Activity {
             return;
         }
         video = false;
-        tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId));
+        tunePort();
         if (getIntent().getBooleanExtra(EXTRA_WAKE, false)) {
             wakes = 2;
             tv.postDelayed(rewake, WAKE_RETRY_MS);
