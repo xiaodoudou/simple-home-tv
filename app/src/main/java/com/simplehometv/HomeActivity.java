@@ -1656,7 +1656,7 @@ public class HomeActivity extends Activity {
             }
         } else {
             boolean off = prefs.previewOff(t.inputId);
-            items.add(new MenuItem("Live preview", off ? "Off" : "On", false, true, () -> {
+            if (previews()) items.add(new MenuItem("Live preview", off ? "Off" : "On", false, true, () -> {
                 prefs.setPreviewOff(t.inputId, !off);
                 if (!off) {
                     stopPreview();
@@ -2087,14 +2087,7 @@ public class HomeActivity extends Activity {
         if (startSafe(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(TvContract.Channels.CONTENT_URI, "vnd.android.cursor.dir/channel")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return;
-        boolean wake = prefs.wakeInput() && Catalog.cecOn(this);
-        String tune = wake ? t.deviceId : t.inputId;     // tuning the device selects it over CEC, which wakes it
-        if (wake) {
-            // The tile's device can be missing or stale: a device asleep at boot is not listed until it answers.
-            String d = Catalog.cecDevice(this, t.inputId);
-            if (d != null) tune = d;
-        }
-        startSafe(InputActivity.intent(this, tune, wake && !tune.equals(t.inputId)));
+        startSafe(InputActivity.intent(this, t.inputId, prefs.wakeInput() && Catalog.cecOn(this)));
     }
 
     // ---- tiles ----
